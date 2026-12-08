@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vocabulary Match | Önder Hoca</title>
+<style>
+:root{--ink:#172b3a;--muted:#637381;--line:#dce5e9;--blue:#246bce;--green:#16834a;--red:#c43d3d;--paper:#f4f8fa}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(135deg,#eef5f8,#f8fafb);font-family:Arial,Helvetica,sans-serif;color:var(--ink);padding:24px}
+main{max-width:980px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:22px;padding:28px;box-shadow:0 12px 35px #17354a12}
+header{text-align:center;margin-bottom:16px}
+.brand{font-size:12px;letter-spacing:3px;font-weight:800;color:var(--green)}
+h1{margin:8px 0;font-size:clamp(26px,4vw,38px);letter-spacing:.5px}
+.sub{color:var(--muted);margin:0}
+.instructions{margin:20px 0;padding:12px 16px;background:#f0f6fb;border-radius:12px;color:#35536a;font-size:14px;text-align:center}
+.columns{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+h2{font-size:15px;letter-spacing:1.2px;margin:0 0 12px;color:#516575;text-align:center;width:100%}
+.list{display:grid;gap:10px}
+.tile{min-height:54px;border:1.5px solid var(--line);border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px 12px;font-size:16px;font-weight:700;user-select:none;touch-action:none;transition:border-color .15s,background .15s,transform .15s}
+.word{cursor:grab}
+.word:active{cursor:grabbing}
+.word.chosen{border-color:var(--blue);background:#edf4ff;box-shadow:0 0 0 3px #246bce18}
+.word.placed{background:#edf8f1;border-color:#9bd4b1;color:#176b3c;cursor:default}
+.word.correct{background:#eaf8ef;border-color:#77c69a;color:#176b3c}
+.word.incorrect{background:#fff0f0;border-color:#e4a0a0;color:#a42f2f}
+.drop{border-style:dashed;background:#f9fbfc;color:#506574;min-height:54px}
+.drop.over{border-color:var(--blue);background:#edf4ff}
+.drop.filled{border-style:solid;border-color:#a9c9ed;background:#f0f6ff;color:#174f91}
+.drop.correct{border-color:#77c69a;background:#eaf8ef;color:#176b3c}
+.drop.incorrect{border-color:#e07a7a;background:#ffe1e1;color:#a51f1f;box-shadow:0 0 0 2px #e07a7a22}\n.word.correct{border-color:#77c69a;background:#e3f6e9;color:#176b3c}\n.word.incorrect{border-color:#e07a7a;background:#ffe1e1;color:#a51f1f;box-shadow:0 0 0 2px #e07a7a22}
+.actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:24px}
+button{border:0;border-radius:12px;padding:13px 22px;font-size:15px;font-weight:700;cursor:pointer}
+#check{background:var(--green);color:white}
+#reset{background:#edf1f4;color:#304555}
+#vocabToggle{background:#246bce;color:#fff}
+#vocabPanel{display:none;position:fixed;inset:0;z-index:3000;background:#102b40a8;padding:18px;align-items:center;justify-content:center}
+#vocabPanel.show{display:flex}
+.vocab-card{width:min(720px,100%);max-height:min(88vh,850px);background:#fff;border-radius:18px;padding:20px;display:flex;flex-direction:column;box-shadow:0 18px 60px #102b4050}
+.vocab-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.vocab-head h2{margin:0;text-align:left;font-size:18px}
+#vocabSearch{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:15px;margin-bottom:10px}
+#vocabRows{overflow:auto;border:1px solid var(--line);border-radius:10px}
+.vocab-row{display:grid;grid-template-columns:1fr 1.3fr;gap:12px;padding:9px 12px;border-bottom:1px solid #edf1f4;font-size:14px}
+.vocab-row:nth-child(even){background:#f7fafb}
+.vocab-row strong{color:#176b3c}
+#backToGame{background:var(--green);color:white;margin-top:12px}
+@media(max-width:650px){#vocabPanel{padding:8px}.vocab-card{padding:13px;border-radius:14px;max-height:94vh}.vocab-row{font-size:12px;padding:8px;gap:8px}.vocab-head h2{font-size:16px}}
+button:disabled{opacity:.45;cursor:not-allowed}
+.status{text-align:center;margin-top:18px;font-weight:700;min-height:24px}
+.score{text-align:center;font-size:clamp(42px,9vw,76px);line-height:1;font-weight:900;letter-spacing:-2px;margin:18px auto 8px;color:#167849}
+.score small{display:block;font-size:clamp(14px,2.5vw,19px);letter-spacing:0;color:#486274;margin-top:10px;font-weight:700}
+.score .score-caption{display:block;font-size:13px;letter-spacing:1.5px;color:#637381;margin-top:8px}
+.note{text-align:center;color:var(--muted);font-size:12px;margin-top:18px}
+.footer-brand{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px 22px;margin:24px auto 2px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;font-weight:700}
+.footer-brand a{color:#176b3c;text-decoration:none;transition:color .15s}
+.footer-brand a:hover,.footer-brand a:focus{text-decoration:underline;color:#0c4d2a}
+.footer-brand .social{color:#8a3ab9}
+.drag-ghost{position:fixed;z-index:1000;pointer-events:none;opacity:.96;transform:translate(-50%,-50%);width:min(42vw,260px);box-shadow:0 12px 28px #102b4030;border-color:var(--blue);background:#edf4ff}
+#celebration{display:none;text-align:center;margin:20px auto 4px;padding:18px 12px;border-radius:16px;background:linear-gradient(110deg,#fff6d9,#e9fff0,#eaf3ff);border:1px solid #b8e3c8;animation:pop-in .5s ease both}
+#celebration.show{display:block}
+#celebration strong{display:block;font-size:clamp(22px,4vw,30px);color:#167849}
+#celebration span{display:block;margin-top:5px;color:#486274;font-weight:700}
+.confetti-piece{position:fixed;top:-18px;z-index:2000;width:10px;height:16px;pointer-events:none;animation:confetti-fall var(--duration,3s) linear forwards;transform:rotate(var(--rotation,0deg));border-radius:2px}
+@keyframes confetti-fall{0%{transform:translate3d(0,-5vh,0) rotate(0deg);opacity:1}100%{transform:translate3d(var(--drift,30px),110vh,0) rotate(900deg);opacity:.9}}
+@keyframes pop-in{0%{opacity:0;transform:scale(.8)}100%{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.confetti-piece{animation-duration:1ms!important}#celebration{animation:none}}
+@media(max-width:650px){body{padding:6px}main{padding:12px 9px;border-radius:14px}.columns{gap:8px}.tile{font-size:12px;padding:7px 4px;min-height:44px;border-radius:9px}.list{gap:7px}h2{font-size:11px;margin-bottom:8px}header{margin-bottom:10px}.brand{font-size:10px}h1{font-size:25px;margin:5px 0}.sub{font-size:13px}.instructions{margin:10px 0;padding:8px;font-size:12px}.actions{margin-top:12px;gap:8px}button{padding:10px 14px;font-size:13px}.status{margin-top:10px;font-size:13px}.score{font-size:44px;margin:10px auto 5px}.note{margin-top:8px;font-size:11px}.footer-brand{margin-top:16px;padding-top:12px;gap:8px 14px;font-size:12px}#celebration{margin:12px auto 3px;padding:12px 8px}#celebration strong{font-size:20px}#celebration span{font-size:12px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="brand">ÖNDER HOCA</div>
+ <h1>VOCABULARY MATCH – GAME 2</h1>
+ <p class="sub">İngilizce kelimeleri doğru Türkçe anlamlarıyla eşleştir.</p>
+</header>
+<div class="columns">
+ <section><h2>ENGLISH WORDS</h2><div class="list" id="words"></div></section>
+ <section><h2>TÜRKÇE MEANINGS</h2><div class="list" id="meanings"></div></section>
+</div>
+<div class="actions">
+ <button id="vocabToggle" type="button" aria-haspopup="dialog" aria-controls="vocabPanel">📖 KELİME LİSTEM</button>
+ <button id="reset" disabled>YENİ OYUNA GEÇ</button>
+</div>
+<div id="celebration" role="status" aria-live="polite"><strong>🎉 HARİKA! TÜM KELİMELER DOĞRU! 🎉</strong><span>5 / 5 • Vocabulary Master!</span></div>
+<div class="status" id="status" aria-live="polite">Henüz eşleştirme yapılmadı.</div>
+<div class="score" id="score"></div>
+<div class="note">GAME 2 • 100 kelime • Her turda 5 kelime</div>
+<footer class="footer-brand" aria-label="Önder Hoca bağlantıları">
+ <a href="https://www.onderhoca.org" target="_blank" rel="noopener noreferrer">www.onderhoca.org</a>
+ <a class="social" href="https://www.instagram.com/englishoffice35/" target="_blank" rel="noopener noreferrer">Instagram: @englishoffice35</a>
+</footer>
+</main>
+<div id="vocabPanel" role="dialog" aria-modal="true" aria-labelledby="vocabTitle">
+ <section class="vocab-card">
+  <div class="vocab-head"><h2 id="vocabTitle">📖 KELİME LİSTEM – 100 KELİME</h2><span id="vocabCount" class="sub">100 kelime</span></div>
+  <input id="vocabSearch" type="search" placeholder="İngilizce veya Türkçe kelime ara..." aria-label="Kelime listesinde ara">
+  <div id="vocabRows"></div>
+  <button id="backToGame" type="button">← OYUNA DÖN</button>
+ </section>
+</div>
+<script>
+const bank=[
+{en:"Abolish",tr:"Ortadan kaldırmak"},
+{en:"Absorb",tr:"Emilmek / özümsemek"},
+{en:"Abstract",tr:"Soyut"},
+{en:"Accelerate",tr:"Hızlandırmak"},
+{en:"Accompany",tr:"Eşlik etmek"},
+{en:"Accumulate",tr:"Biriktirmek"},
+{en:"Adjust",tr:"Ayarlamak / uyum sağlamak"},
+{en:"Adverse",tr:"Olumsuz / zararlı"},
+{en:"Advocate",tr:"Savunmak"},
+{en:"Assert",tr:"İleri sürmek"},
+{en:"Aggregate",tr:"Toplam / birikimli"},
+{en:"Alleviate",tr:"Hafifletmek"},
+{en:"Alteration",tr:"Değişiklik"},
+{en:"Annual",tr:"Yıllık"},
+{en:"Anticipate",tr:"Öngörmek / beklemek"},
+{en:"Anxiety",tr:"Kaygı"},
+{en:"Arise",tr:"Ortaya çıkmak"},
+{en:"Artificial",tr:"Yapay"},
+{en:"Assign",tr:"Görevlendirmek / atamak"},
+{en:"Attach",tr:"Eklemek / iliştirmek"},
+{en:"Attribute",tr:"Atfetmek / özellik"},
+{en:"Bias",tr:"Önyargı"},
+{en:"Bound",tr:"Sınırlı / bağlı"},
+{en:"Brief",tr:"Kısa / öz"},
+{en:"Capable",tr:"Yetenekli / muktedir"},
+{en:"Capture",tr:"Ele geçirmek / yakalamak"},
+{en:"Category",tr:"Kategori / sınıf"},
+{en:"Chronic",tr:"Kronik"},
+{en:"Coherent",tr:"Tutarlı / bütünlüklü"},
+{en:"Coincide",tr:"Aynı zamana denk gelmek"},
+{en:"Compatible",tr:"Uyumlu"},
+{en:"Compel",tr:"Zorlamak"},
+{en:"Comprehensive",tr:"Kapsamlı"},
+{en:"Conceive",tr:"Tasarlamak / kavramak"},
+{en:"Concern",tr:"Endişe / ilgilendirmek"},
+{en:"Confine",tr:"Sınırlamak"},
+{en:"Consensus",tr:"Görüş birliği"},
+{en:"Conserve",tr:"Korumak / muhafaza etmek"},
+{en:"Consistent",tr:"Tutarlı"},
+{en:"Constitute",tr:"Oluşturmak"},
+{en:"Constrain",tr:"Kısıtlamak"},
+{en:"Controversial",tr:"Tartışmalı"},
+{en:"Convert",tr:"Dönüştürmek"},
+{en:"Correlate",tr:"İlişkilendirmek"},
+{en:"Criteria",tr:"Ölçütler"},
+{en:"Crucial",tr:"Çok önemli / hayati"},
+{en:"Cumulative",tr:"Birikimli"},
+{en:"Debate",tr:"Tartışma"},
+{en:"Deduce",tr:"Sonuç çıkarmak"},
+{en:"Deficiency",tr:"Eksiklik / yetersizlik"},
+{en:"Deliberate",tr:"Kasıtlı / bilinçli"},
+{en:"Denote",tr:"Belirtmek / ifade etmek"},
+{en:"Depict",tr:"Betimlemek"},
+{en:"Deprive",tr:"Mahrum bırakmak"},
+{en:"Desirable",tr:"Arzu edilen"},
+{en:"Discriminate",tr:"Ayrım yapmak"},
+{en:"Displace",tr:"Yerinden etmek"},
+{en:"Dispose",tr:"Bertaraf etmek"},
+{en:"Eligible",tr:"Uygun / hak sahibi"},
+{en:"Emerge",tr:"Belirmek / ortaya çıkmak"},
+{en:"Empirical",tr:"Ampirik / deneysel"},
+{en:"Equivalent",tr:"Eşdeğer"},
+{en:"Evolve",tr:"Gelişmek / evrilmek"},
+{en:"Exaggerate",tr:"Abartmak"},
+{en:"Exclude",tr:"Hariç tutmak"},
+{en:"Exhaust",tr:"Tüketmek / bitkin düşürmek"},
+{en:"Feasible",tr:"Uygulanabilir"},
+{en:"Fluctuate",tr:"Dalgalanmak"},
+{en:"Foundation",tr:"Temel / kuruluş"},
+{en:"Fundamental",tr:"Temel / esas"},
+{en:"Grant",tr:"Hibe / vermek"},
+{en:"Guarantee",tr:"Garanti etmek"},
+{en:"Hence",tr:"Bu nedenle / dolayısıyla"},
+{en:"Hypothesis",tr:"Hipotez / varsayım"},
+{en:"Ignore",tr:"Görmezden gelmek"},
+{en:"Incentive",tr:"Teşvik"},
+{en:"Incline",tr:"Eğilim göstermek"},
+{en:"Incorporate",tr:"İçermek / bünyesine katmak"},
+{en:"Inevitable",tr:"Kaçınılmaz"},
+{en:"Infer",tr:"Çıkarım yapmak"},
+{en:"Account for",tr:"Açıklamak / oranını oluşturmak"},
+{en:"Bring about",tr:"Meydana getirmek"},
+{en:"Carry out",tr:"Gerçekleştirmek / yürütmek"},
+{en:"Come across",tr:"Rastlamak"},
+{en:"Come up with",tr:"Bir fikir ortaya atmak"},
+{en:"Cut down on",tr:"Azaltmak"},
+{en:"Deal with",tr:"Ele almak / ilgilenmek"},
+{en:"Do away with",tr:"Ortadan kaldırmak"},
+{en:"Draw on",tr:"Yararlanmak"},
+{en:"End up",tr:"Sonunda ... hâline gelmek"},
+{en:"Figure out",tr:"Çözmek / anlamak"},
+{en:"Give rise to",tr:"Yol açmak"},
+{en:"Keep up with",tr:"Ayak uydurmak"},
+{en:"Look into",tr:"Araştırmak / incelemek"},
+{en:"Make up for",tr:"Telafi etmek"},
+{en:"Point out",tr:"Belirtmek / dikkat çekmek"},
+{en:"Put forward",tr:"Öne sürmek"},
+{en:"Rule out",tr:"İhtimal dışı bırakmak"},
+{en:"Set up",tr:"Kurmak / oluşturmak"},
+{en:"Take into account",tr:"Göz önünde bulundurmak"}
+];
+const wordsEl=document.getElementById('words'), meaningsEl=document.getElementById('meanings');
+const statusEl=document.getElementById('status'), scoreEl=document.getElementById('score');
+let assignment={}, selected=null, checked=false, dragState=null, wrongTargets=new Set(), celebrationShown=false, roundBank=[];
+let attemptsByWord={}, firstTryCorrect=new Set();
+let remainingBank=[];
+let soundEnabled=true;
+const shuffle=a=>{let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
+function render(){
+ if(remainingBank.length<5) remainingBank=shuffle(bank);
+ roundBank=remainingBank.splice(0,5);
+ document.getElementById('reset').disabled=true;
+ assignment={};selected=null;checked=false;dragState=null;wrongTargets=new Set();attemptsByWord={};firstTryCorrect=new Set();celebrationShown=false;document.getElementById('celebration').classList.remove('show');document.querySelectorAll('.confetti-piece').forEach(x=>x.remove());scoreEl.textContent='';statusEl.textContent='';
+ wordsEl.innerHTML='';meaningsEl.innerHTML='';
+ const order=shuffle([...Array(roundBank.length).keys()]);
+ roundBank.forEach((item,i)=>{
+  const el=document.createElement('div');el.className='tile word';el.textContent=item.en;el.dataset.word=i;el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',item.en+' kelimesini sürükle');
+  addPointerDrag(el,i);el.addEventListener('click',()=>{if(!checked&&!dragState)chooseWord(i);});
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();chooseWord(i);}});
+  wordsEl.appendChild(el);
+ });
+ order.forEach((wordIndex,pos)=>{
+  const el=document.createElement('div');el.className='tile drop';el.textContent=roundBank[wordIndex].tr;el.dataset.target=wordIndex;el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',roundBank[wordIndex].tr+' anlam kutusu');
+  el.addEventListener('click',()=>{if(!checked&&selected!==null)placeWord(selected,wordIndex);});
+  el.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!checked&&selected!==null){e.preventDefault();placeWord(selected,wordIndex);}});
+  el.addEventListener('pointerup',e=>{if(dragState){e.preventDefault();placeWord(dragState.word,wordIndex);}});
+  meaningsEl.appendChild(el);
+ });
+}
+function chooseWord(i){
+ if(checked||Object.values(assignment).includes(i))return;
+ selected=i;
+ document.querySelectorAll('.word').forEach(el=>el.classList.toggle('chosen',Number(el.dataset.word)===i));
+ statusEl.textContent=roundBank[i].en+' seçildi. Şimdi doğru Türkçe anlamına tıkla veya sürükle.';
+}
+function placeWord(word,target){
+ if(checked||Object.values(assignment).includes(word))return;
+ const targetEl=document.querySelector('.drop[data-target="'+target+'"]');
+ attemptsByWord[word]=(attemptsByWord[word]||0)+1;
+ if(word!==target){
+  wrongTargets.add(target);
+  if(targetEl)targetEl.classList.add('incorrect');
+  statusEl.textContent='Yanlış eşleştirme. Kırmızı kutu yanlış seçimi gösteriyor. '+roundBank[word].en+' için tekrar dene.';
+  return;
+ }
+ if(attemptsByWord[word]===1)firstTryCorrect.add(word);
+ assignment[target]=word;
+ wrongTargets.delete(target);
+ selected=null;
+ updateTiles();
+ const count=Object.keys(assignment).length;
+ statusEl.textContent=count===5?'Harika! Tüm kelimeleri tamamladın. İlk deneme puanın aşağıda!':'Doğru! '+roundBank[word].en+' – '+roundBank[target].tr+' eşleştirildi. ('+count+'/5)';
+ scoreEl.textContent=count+'/5 tamamlandı';
+ if(count===5&&!celebrationShown){
+  document.getElementById('reset').disabled=false;
+  const points=firstTryCorrect.size;
+  const percent=Math.round(points/roundBank.length*100);
+  scoreEl.innerHTML='SKOR: '+percent+'<small>'+percent+'% ilk denemede doğru</small><span class="score-caption">100 ÜZERİNDEN PUAN</span>';
+  checked=true;
+  celebrationShown=true;
+  document.getElementById('celebration').classList.add('show');
+  launchConfetti();
+  playApplause();
+ }
+}
+function updateTiles(){
+ document.querySelectorAll('.word').forEach(el=>{
+  const i=Number(el.dataset.word), placed=Object.values(assignment).includes(i);
+  el.classList.toggle('placed',placed);el.classList.toggle('correct',placed);el.classList.toggle('chosen',selected===i);
+ });
+ document.querySelectorAll('.drop').forEach(el=>{
+  const target=Number(el.dataset.target),w=assignment[target];
+  el.classList.toggle('filled',w!==undefined);
+  el.classList.toggle('correct',w!==undefined);
+  el.classList.toggle('incorrect',w===undefined&&wrongTargets.has(target));
+  el.textContent=w===undefined?roundBank[target].tr:roundBank[w].en+' – '+roundBank[target].tr+' ✓';
+ });
+}
+function playApplause(){
+ if(!soundEnabled)return;
+ const AudioCtx=window.AudioContext||window.webkitAudioContext;
+ if(!AudioCtx)return;
+ const ctx=new AudioCtx();
+ const now=ctx.currentTime, total=4.6;
+ const master=ctx.createGain();master.gain.setValueAtTime(0.0001,now);master.gain.linearRampToValueAtTime(0.85,now+0.12);master.gain.setValueAtTime(0.72,now+3.2);master.gain.exponentialRampToValueAtTime(0.0001,now+total);master.connect(ctx.destination);
+ // Kalabalık alkışı: filtrelenmiş gürültü ve hızlı ritmik genlik darbeleri.
+ const length=Math.floor(ctx.sampleRate*total), buffer=ctx.createBuffer(1,length,ctx.sampleRate), data=buffer.getChannelData(0);
+ for(let i=0;i<length;i++){
+  const t=i/ctx.sampleRate;
+  const pulse=0.25+0.75*Math.pow(Math.max(0,Math.sin(2*Math.PI*(7.5+1.2*Math.sin(t*2))*t)),8);
+  data[i]=(Math.random()*2-1)*pulse*(0.85-t/total);
+ }
+ const noise=ctx.createBufferSource();noise.buffer=buffer;noise.loop=false;
+ const clapFilter=ctx.createBiquadFilter();clapFilter.type='bandpass';clapFilter.frequency.value=1650;clapFilter.Q.value=0.65;
+ const clapGain=ctx.createGain();clapGain.gain.value=0.9;
+ noise.connect(clapFilter);clapFilter.connect(clapGain);clapGain.connect(master);noise.start(now);
+ // Birkaç belirgin alkış patlaması.
+ for(let j=0;j<34;j++){
+  const t=now+0.12+j*0.105+Math.random()*0.055;
+  const burst=ctx.createBufferSource();const b=ctx.createBuffer(1,Math.floor(ctx.sampleRate*0.075),ctx.sampleRate);const d=b.getChannelData(0);
+  for(let k=0;k<d.length;k++)d[k]=(Math.random()*2-1)*(1-k/d.length);
+  burst.buffer=b;const f=ctx.createBiquadFilter();f.type='highpass';f.frequency.value=900+Math.random()*900;
+  const g=ctx.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.28+Math.random()*0.35,t+0.004);g.gain.exponentialRampToValueAtTime(0.0001,t+0.075);
+  burst.connect(f);f.connect(g);g.connect(master);burst.start(t);burst.stop(t+0.08);
+ }
+ // Kutlama ıslıkları: yükselip alçalan iki parlak ton.
+ [0,0.38,0.82].forEach((offset,i)=>{
+  const osc=ctx.createOscillator(),g=ctx.createGain();osc.type='sine';
+  const t=now+0.35+offset;osc.frequency.setValueAtTime(1550+i*220,t);osc.frequency.exponentialRampToValueAtTime(2650+i*180,t+0.42);osc.frequency.exponentialRampToValueAtTime(1850+i*150,t+0.9);
+  g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.19,t+0.08);g.gain.setValueAtTime(0.16,t+0.65);g.gain.exponentialRampToValueAtTime(0.0001,t+1.05);
+  osc.connect(g);g.connect(master);osc.start(t);osc.stop(t+1.08);
+ });
+ // Kalabalık tezahüratı hissi veren katmanlı, kısa vokal benzeri tonlar.
+ [0,0.32,0.68,1.05].forEach((offset,i)=>{
+  const t=now+0.55+offset, osc=ctx.createOscillator(), filter=ctx.createBiquadFilter(), g=ctx.createGain();
+  osc.type='sawtooth';osc.frequency.setValueAtTime(115+i*13,t);osc.frequency.linearRampToValueAtTime(165+i*17,t+0.22);osc.frequency.linearRampToValueAtTime(125+i*10,t+0.62);
+  filter.type='bandpass';filter.frequency.value=650+i*90;filter.Q.value=1.1;
+  g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.12,t+0.09);g.gain.setValueAtTime(0.1,t+0.35);g.gain.exponentialRampToValueAtTime(0.0001,t+0.72);
+  osc.connect(filter);filter.connect(g);g.connect(master);osc.start(t);osc.stop(t+0.75);
+ });
+ noise.onended=()=>setTimeout(()=>ctx.close(),5000);
+}
+function launchConfetti(){
+ const colors=['#f94144','#f9c74f','#43aa8b','#277da1','#9b5de5','#f15bb5','#90be6d'];
+ for(let i=0;i<150;i++){
+  const piece=document.createElement('i');
+  piece.className='confetti-piece';
+  piece.style.left=(Math.random()*100)+'vw';
+  piece.style.backgroundColor=colors[i%colors.length];
+  piece.style.setProperty('--duration',(2.4+Math.random()*2.2)+'s');
+  piece.style.setProperty('--drift',((Math.random()-.5)*260)+'px');
+  piece.style.setProperty('--rotation',(Math.random()*360)+'deg');
+  piece.style.animationDelay=(Math.random()*.8)+'s';
+  document.body.appendChild(piece);
+  setTimeout(()=>piece.remove(),5500);
+ }
+}
+function addPointerDrag(el,i){
+ el.addEventListener('pointerdown',e=>{
+  if(checked||Object.values(assignment).includes(i))return;
+  e.preventDefault();el.setPointerCapture(e.pointerId);
+  const ghost=el.cloneNode(true);ghost.className='tile drag-ghost';document.body.appendChild(ghost);
+  dragState={word:i,pointerId:e.pointerId,ghost,source:el};ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';
+  el.classList.add('chosen');
+ });
+ el.addEventListener('pointermove',e=>{
+  if(!dragState||dragState.word!==i)return;
+  dragState.ghost.style.left=e.clientX+'px';dragState.ghost.style.top=e.clientY+'px';
+  document.querySelectorAll('.drop').forEach(d=>d.classList.remove('over'));
+  const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('.drop');if(hit)hit.classList.add('over');
+ });
+ el.addEventListener('pointerup',e=>{
+  if(!dragState||dragState.word!==i)return;
+  const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest('.drop');
+  dragState.ghost.remove();dragState=null;document.querySelectorAll('.drop').forEach(d=>d.classList.remove('over'));
+  if(hit)placeWord(i,Number(hit.dataset.target));else updateTiles();
+ });
+ el.addEventListener('pointercancel',()=>{if(dragState?.word===i){dragState.ghost.remove();dragState=null;document.querySelectorAll('.drop').forEach(d=>d.classList.remove('over'));updateTiles();}});
+}
+function renderVocabulary(filter=''){
+ const rows=document.getElementById('vocabRows');
+ const q=filter.trim().toLocaleLowerCase('tr');
+ const matches=bank.filter(item=>item.en.toLocaleLowerCase('tr').includes(q)||item.tr.toLocaleLowerCase('tr').includes(q));
+ rows.innerHTML=matches.map(item=>'<div class="vocab-row"><strong>'+escapeHtml(item.en)+'</strong><span>'+escapeHtml(item.tr)+'</span></div>').join('')||'<div class="vocab-row">Eşleşen kelime bulunamadı.</div>';
+ document.getElementById('vocabCount').textContent=matches.length+' / '+bank.length+' kelime';
+}
+function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+const vocabPanel=document.getElementById('vocabPanel');
+document.getElementById('vocabToggle').addEventListener('click',()=>{renderVocabulary();document.getElementById('vocabSearch').value='';vocabPanel.classList.add('show');document.getElementById('vocabSearch').focus();});
+document.getElementById('backToGame').addEventListener('click',()=>vocabPanel.classList.remove('show'));
+document.getElementById('vocabSearch').addEventListener('input',e=>renderVocabulary(e.target.value));
+vocabPanel.addEventListener('click',e=>{if(e.target===vocabPanel)vocabPanel.classList.remove('show');});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')vocabPanel.classList.remove('show');});
+document.getElementById('reset').addEventListener('click',render);
+render();
+</script>
+</body>
+</html>
